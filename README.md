@@ -1,0 +1,2 @@
+# fidanogludeviceinfo
+new 
