@@ -81,8 +81,8 @@ jobs:
                   applicationId "com.fidanoglu.deviceinfo"
                   minSdk 24
                   targetSdk 35
-                  versionCode 3
-                  versionName "3.0"
+                  versionCode 4
+                  versionName "4.0"
               }
 
               buildTypes {
@@ -116,9 +116,6 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-              <uses-permission android:name="android.permission.READ_PHONE_STATE" />
-              <uses-permission android:name="android.permission.READ_PRIVILEGED_PHONE_STATE" />
-
               <application
                   android:allowBackup="true"
                   android:label="@string/app_name"
@@ -139,7 +136,7 @@ jobs:
 
           cat <<'EOF' > app/src/main/res/values/strings.xml
           <resources>
-              <string name="app_name">Fidanoğlu Version Info</string>
+              <string name="app_name">Fidanoğlu Device Info</string>
           </resources>
           EOF
 
@@ -162,7 +159,7 @@ jobs:
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:text="Check version info"
+                      android:text="Fidanoğlu Device Info"
                       android:textSize="20sp"
                       android:textStyle="bold" />
 
@@ -179,11 +176,11 @@ jobs:
                   android:layout_weight="1">
 
                   <TextView
-                      android:id="@+id/tvVersionInfo"
+                      android:id="@+id/tvReport"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:textSize="13sp"
-                      android:lineSpacingExtra="4dp"
+                      android:textSize="14sp"
+                      android:lineSpacingExtra="5dp"
                       android:textIsSelectable="true" />
               </ScrollView>
           </LinearLayout>
@@ -192,194 +189,145 @@ jobs:
           cat <<'EOF' > app/src/main/java/com/fidanoglu/deviceinfo/MainActivity.kt
           package com.fidanoglu.deviceinfo
 
-          import android.Manifest
           import android.content.ClipData
           import android.content.ClipboardManager
           import android.content.Context
-          import android.content.pm.PackageInfo
-          import android.content.pm.PackageManager
-          import android.content.pm.Signature
+          import android.content.Intent
+          import android.content.IntentFilter
+          import android.os.BatteryManager
           import android.os.Build
           import android.os.Bundle
-          import android.telephony.TelephonyManager
           import android.widget.Button
           import android.widget.TextView
           import android.widget.Toast
           import androidx.appcompat.app.AppCompatActivity
-          import androidx.core.app.ActivityCompat
-          import androidx.core.content.ContextCompat
-          import java.io.File
-          import java.security.MessageDigest
+          import java.util.Locale
 
           class MainActivity : AppCompatActivity() {
-
-              private val reqCodePhone = 101
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
                   setContentView(R.layout.activity_main)
 
-                  val tvInfo = findViewById<TextView>(R.id.tvVersionInfo)
+                  val tvReport = findViewById<TextView>(R.id.tvReport)
                   val btnCopy = findViewById<Button>(R.id.btnCopy)
 
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                      ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) != PackageManager.PERMISSION_GRANTED
-                  ) {
-                      ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.READ_PHONE_STATE), reqCodePhone)
-                  }
-
-                  val report = buildVersionInfoReport()
-                  tvInfo.text = report
+                  val report = buildSelectedReport()
+                  tvReport.text = report
 
                   btnCopy.setOnClickListener {
                       val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                      cm.setPrimaryClip(ClipData.newPlainText("Check version info", report))
+                      cm.setPrimaryClip(ClipData.newPlainText("Fidanoğlu Device Info", report))
                       Toast.makeText(this, "Bilgiler kopyalandı", Toast.LENGTH_SHORT).show()
                   }
               }
 
-              override fun onRequestPermissionsResult(
-                  requestCode: Int,
-                  permissions: Array<out String>,
-                  grantResults: IntArray
-              ) {
-                  super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-                  if (requestCode == reqCodePhone) {
-                      findViewById<TextView>(R.id.tvVersionInfo).text = buildVersionInfoReport()
-                  }
-              }
-
-              private fun getSystemProp(key: String): String {
-                  return try {
-                      val p = Runtime.getRuntime().exec(arrayOf("getprop", key))
-                      p.inputStream.bufferedReader().use { it.readLine()?.trim() }.orEmpty().ifEmpty { "Erişim yok / Boş" }
-                  } catch (_: Exception) {
-                      "Erişim yok"
-                  }
-              }
-
-              private fun readFileFirstLines(path: String, lines: Int = 6): String {
-                  return try {
-                      val f = File(path)
-                      if (!f.exists() || !f.canRead()) return "Erişim yok / Bulunamadı"
-                      f.bufferedReader().use { r ->
-                          r.lineSequence().take(lines).joinToString("\n").trim().ifEmpty { "Boş" }
+              private fun prop(vararg keys: String): String {
+                  for (key in keys) {
+                      try {
+                          val p = Runtime.getRuntime().exec(arrayOf("getprop", key))
+                          val out = p.inputStream.bufferedReader().use { it.readLine()?.trim() }.orEmpty()
+                          if (out.isNotEmpty()) return out
+                      } catch (_: Exception) {
                       }
-                  } catch (_: Exception) {
-                      "Erişim yok"
                   }
+                  return "Bulunamadı / Erişim yok"
               }
 
-              private fun sha256Hex(bytes: ByteArray): String {
-                  val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
-                  return digest.joinToString(":") { String.format("%02X", it) }
-              }
+              private fun detectRegionType(): String {
+                  val displayStr = Build.DISPLAY.uppercase(Locale.ROOT)
+                  val regionProp = prop("ro.product.locale.region", "ro.miui.region", "ro.boot.hwc", "ro.csc.countryiso_code").uppercase(Locale.ROOT)
 
-              private fun getApkSignatureStatus(): String {
-                  return try {
-                      val pkgInfo: PackageInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                          packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)
-                      } else {
-                          @Suppress("DEPRECATION")
-                          packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNATURES)
-                      }
-                      val sigs: Array<Signature>? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                          pkgInfo.signingInfo?.apkContentsSigners
-                      } else {
-                          @Suppress("DEPRECATION")
-                          pkgInfo.signatures
-                      }
-                      val first = sigs?.firstOrNull()
-                      if (first != null) {
-                          "PRESENT (${sha256Hex(first.toByteArray()).take(29)}...)"
-                      } else {
-                          "MISSING"
-                      }
-                  } catch (_: Exception) {
-                      "CHECK ERROR"
+                  val hints = mutableListOf<String>()
+                  if (displayStr.contains("CN") || regionProp == "CN") hints.add("Çin (CN) ibaresi tespit edildi")
+                  if (displayStr.contains("MIXM") || displayStr.contains("GLOBAL") || displayStr.contains("EEA") || displayStr.contains("EUX") || regionProp in listOf("GL", "GLOBAL", "EU", "EEA", "TR", "US")) {
+                      hints.add("Global / Bölgesel sürüm ibaresi tespit edildi")
                   }
+                  if (displayStr.contains("INXM") || regionProp == "IN") {
+                      hints.add("Hindistan (IN) ibaresi tespit edildi")
+                  }
+
+                  val summary = if (hints.isNotEmpty()) hints.joinToString(" | ") else "Kesin ayrım yapılamadı (Sistem özelliklerini kontrol et)"
+                  return "$summary\n  • Display / Build: ${Build.DISPLAY}\n  • Bölge / HWC Özelliği: $regionProp"
               }
 
-              private fun buildVersionInfoReport(): String {
+              private fun buildSelectedReport(): String {
                   val sb = StringBuilder()
 
-                  val fsnProp = getSystemProp("ro.boot.fsn").let {
-                      if (it.startsWith("Erişim")) getSystemProp("ro.ril.fsn") else it
+                  // 1. MARKA MODEL İSİM BİLGİSİ
+                  sb.append("1. MARKA / MODEL / İSİM BİLGİSİ\n")
+                  sb.append("  • Marka: ${Build.BRAND}\n")
+                  sb.append("  • Üretici: ${Build.MANUFACTURER}\n")
+                  sb.append("  • Model: ${Build.MODEL}\n")
+                  sb.append("  • Cihaz Kodu: ${Build.DEVICE}\n")
+                  sb.append("  • Ürün Kodu: ${Build.PRODUCT}\n")
+                  sb.append("  • Pazarlama Adı (varsa): ${prop("ro.product.marketname", "ro.vendor.oplus.market.name", "ro.config.marketing_name")}\n")
+                  sb.append("  • Build / Sürüm: ${Build.DISPLAY}\n\n")
+
+                  // 2. ÇİN Mİ GLOBAL Mİ
+                  sb.append("2. ÇİN Mİ GLOBAL Mİ\n")
+                  sb.append("  • Değerlendirme: ${detectRegionType()}\n\n")
+
+                  // 3. CİHAZ ÜRETİM YERİ
+                  sb.append("3. CİHAZ ÜRETİM YERİ\n")
+                  sb.append("  • Fabrika / Üretim Yeri (Prop): ${prop("ro.boot.factory_location", "ro.ril.oem.sno", "ro.product.cert.device", "ro.boot.region")}\n")
+                  sb.append("  • Not: Üretim yeri her üreticide/modelde yazılım katmanında açık paylaşılmaz; kasa/kutu etiketiyle de teyit edilmelidir.\n\n")
+
+                  // 4. HARDWARE VERSİYON
+                  sb.append("4. HARDWARE VERSİYON\n")
+                  sb.append("  • Donanım (Build.HARDWARE): ${Build.HARDWARE}\n")
+                  sb.append("  • Anakart (Build.BOARD): ${Build.BOARD}\n")
+                  sb.append("  • HW Version (Prop): ${prop("ro.boot.hwversion", "ro.hardware.version", "ro.boot.hardware.revision")}\n")
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      sb.append("  • SoC: ${Build.SOC_MANUFACTURER} / ${Build.SOC_MODEL}\n")
                   }
-                  val serialProp = try {
-                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-                          ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
-                      ) {
-                          Build.getSerial()
-                      } else {
-                          @Suppress("DEPRECATION")
-                          Build.SERIAL
-                      }
-                  } catch (_: Exception) {
-                      "Erişim yok (Restricted)"
+                  sb.append("\n")
+
+                  // 5. PİL ÖMRÜ / DURUMU
+                  sb.append("5. PİL ÖMRÜ VE DURUMU\n")
+                  val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                  val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                  val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+                  val pct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+                  val temp = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+                  val volt = intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1) ?: -1
+                  val healthCode = intent?.getIntExtra(BatteryManager.EXTRA_HEALTH, -1) ?: -1
+                  val statusCode = intent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+                  val tech = intent?.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY) ?: "Bilinmiyor"
+
+                  val healthText = when (healthCode) {
+                      BatteryManager.BATTERY_HEALTH_GOOD -> "İyi (Good)"
+                      BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Aşırı Isınma"
+                      BatteryManager.BATTERY_HEALTH_DEAD -> "Bozuk / Ömrü Bitmiş"
+                      BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Yüksek Voltaj"
+                      BatteryManager.BATTERY_HEALTH_COLD -> "Soğuk"
+                      else -> "Bilinmiyor"
+                  }
+                  val statusText = when (statusCode) {
+                      BatteryManager.BATTERY_STATUS_CHARGING -> "Şarj Oluyor"
+                      BatteryManager.BATTERY_STATUS_DISCHARGING -> "Deşarj Oluyor"
+                      BatteryManager.BATTERY_STATUS_FULL -> "Tam Dolu"
+                      BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Şarj Etmiyor"
+                      else -> "Bilinmiyor"
                   }
 
-                  var imei1 = "Erişim yok (Restricted)"
-                  var imei2 = "Erişim yok (Restricted)"
-                  try {
-                      val tm = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
-                      if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED) {
-                          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                              imei1 = tm.getImei(0) ?: "Okunamadı"
-                              imei2 = tm.getImei(1) ?: "Okunamadı"
-                          } else {
-                              @Suppress("DEPRECATION")
-                              imei1 = tm.deviceId ?: "Okunamadı"
-                          }
-                      }
-                  } catch (_: Exception) {
-                      imei1 = "Erişim yok (Restricted)"
-                      imei2 = "Erişim yok (Restricted)"
+                  val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+                  val currentUa = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+                  val chargeCounterUah = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+
+                  sb.append("  • Anlık Pil Seviyesi: ${if (pct >= 0) "$pct%" else "Bilinmiyor"}\n")
+                  sb.append("  • Pil Sağlığı (Sistem): $healthText\n")
+                  sb.append("  • Şarj Durumu: $statusText\n")
+                  sb.append("  • Pil Sıcaklığı: ${if (temp != Int.MIN_VALUE) "${temp / 10.0} °C" else "Bilinmiyor"}\n")
+                  sb.append("  • Pil Voltajı: ${if (volt > 0) "$volt mV" else "Bilinmiyor"}\n")
+                  if (currentUa != Int.MIN_VALUE) {
+                      sb.append("  • Anlık Akım: ${String.format(Locale.US, "%.1f", currentUa / 1000.0)} mA\n")
                   }
-
-                  val fingerprintValid = Build.FINGERPRINT.isNotBlank() && !Build.FINGERPRINT.contains("unknown", ignoreCase = true)
-                  val apkSig = getApkSignatureStatus()
-
-                  val baseband = getSystemProp("gsm.version.baseband").let {
-                      if (it.startsWith("Erişim")) (Build.getRadioVersion() ?: "Bilinmiyor") else it
+                  if (chargeCounterUah != Int.MIN_VALUE && chargeCounterUah > 0) {
+                      sb.append("  • Kalan Kapasite Sayacı: ${chargeCounterUah / 1000} mAh\n")
                   }
-
-                  val cpuSerial = getSystemProp("ro.boot.serialno").let {
-                      if (it.startsWith("Erişim")) readFileFirstLines("/proc/cpuinfo", 25) else it
-                  }
-
-                  val hwVer = getSystemProp("ro.boot.hwversion").let {
-                      if (it.startsWith("Erişim")) getSystemProp("ro.hardware") else it
-                  }
-
-                  val eseTotal = getSystemProp("vendor.ese.mem.total")
-                  val eseAvail = getSystemProp("vendor.ese.mem.avail")
-                  val eseCplc = getSystemProp("vendor.ese.cplc")
-
-                  sb.append("FSN: $fsnProp\n")
-                  sb.append("PHONE SN / SERIAL: $serialProp\n")
-                  sb.append("IMEI1: $imei1\n")
-                  sb.append("IMEI2: $imei2\n\n")
-
-                  sb.append("Build Number: ${Build.DISPLAY}\n")
-                  sb.append("Build Fingerprint: ${Build.FINGERPRINT}\n\n")
-
-                  sb.append("signature check:\n")
-                  sb.append("  build fingerprint: ${if (fingerprintValid) "PRESENT" else "CHECK"}\n")
-                  sb.append("  apk signature: $apkSig\n")
-                  sb.append("  recovery signature: System/Recovery partition erişimi gerekli\n\n")
-
-                  sb.append("Baseband Version:\n$baseband\n\n")
-
-                  sb.append("Kernel Version:\n${readFileFirstLines("/proc/version", 3)}\n\n")
-
-                  sb.append("CPU ID / Hardware Prop:\n$cpuSerial\n\n")
-
-                  sb.append("Hardware Version:\n$hwVer (Board: ${Build.BOARD})\n\n")
-
-                  sb.append("Ese Memory Total: $eseTotal\n")
-                  sb.append("Ese Memory Available: $eseAvail\n")
-                  sb.append("Ese cplc: $eseCplc\n")
+                  sb.append("  • Pil Teknolojisi: $tech\n")
+                  sb.append("  • Not: Standart Android API pilin kalan mAh/yüzde ömrünü tam fabrikasyon kapasite yüzdesi olarak her cihazda vermez.\n")
 
                   return sb.toString().trim()
               }
