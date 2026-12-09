@@ -21,6 +21,7 @@ jobs:
 
       - name: Generate Android Project
         run: |
+          rm -rf app/src/main/java/com/fidanoglu/deviceinfo
           mkdir -p app/src/main/java/com/fidanoglu/deviceinfo
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/values
@@ -80,8 +81,8 @@ jobs:
                   applicationId "com.fidanoglu.deviceinfo"
                   minSdk 24
                   targetSdk 35
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 2
+                  versionName "2.0"
               }
 
               buildTypes {
@@ -115,6 +116,10 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+              <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+
               <application
                   android:allowBackup="true"
                   android:label="@string/app_name"
@@ -141,49 +146,79 @@ jobs:
 
           cat <<'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:padding="16dp">
+              android:orientation="vertical"
+              android:padding="14dp">
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:orientation="vertical">
+                  android:orientation="horizontal"
+                  android:gravity="center_vertical"
+                  android:paddingBottom="10dp">
 
                   <TextView
-                      android:layout_width="match_parent"
+                      android:layout_width="0dp"
                       android:layout_height="wrap_content"
+                      android:layout_weight="1"
                       android:text="Fidanoğlu Device Info"
-                      android:textSize="22sp"
-                      android:textStyle="bold"
-                      android:paddingBottom="12dp" />
+                      android:textSize="20sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/btnCopy"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="Kopyala" />
+              </LinearLayout>
+
+              <ScrollView
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1">
 
                   <TextView
                       android:id="@+id/tvDeviceInfo"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:textSize="15sp"
-                      android:lineSpacingExtra="6dp"
+                      android:textSize="13sp"
+                      android:lineSpacingExtra="4dp"
                       android:textIsSelectable="true" />
-              </LinearLayout>
-          </ScrollView>
+              </ScrollView>
+          </LinearLayout>
           EOF
 
           cat <<'EOF' > app/src/main/java/com/fidanoglu/deviceinfo/MainActivity.kt
           package com.fidanoglu.deviceinfo
 
           import android.app.ActivityManager
+          import android.bluetooth.BluetoothManager
+          import android.content.ClipData
+          import android.content.ClipboardManager
           import android.content.Context
           import android.content.Intent
           import android.content.IntentFilter
+          import android.content.pm.PackageManager
+          import android.hardware.Sensor
+          import android.hardware.SensorManager
+          import android.location.LocationManager
+          import android.net.ConnectivityManager
+          import android.net.NetworkCapabilities
+          import android.nfc.NfcManager
           import android.os.BatteryManager
           import android.os.Build
           import android.os.Bundle
           import android.os.Environment
           import android.os.StatFs
+          import android.provider.Settings
+          import android.telephony.TelephonyManager
+          import android.widget.Button
           import android.widget.TextView
+          import android.widget.Toast
           import androidx.appcompat.app.AppCompatActivity
+          import java.io.File
           import java.util.Locale
 
           class MainActivity : AppCompatActivity() {
@@ -193,43 +228,205 @@ jobs:
                   setContentView(R.layout.activity_main)
 
                   val tvInfo = findViewById<TextView>(R.id.tvDeviceInfo)
-                  tvInfo.text = buildDeviceInfo()
+                  val btnCopy = findViewById<Button>(R.id.btnCopy)
+
+                  val fullReport = buildFullReport()
+                  tvInfo.text = fullReport
+
+                  btnCopy.setOnClickListener {
+                      val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                      cm.setPrimaryClip(ClipData.newPlainText("Fidanoğlu Device Info", fullReport))
+                      Toast.makeText(this, "Tüm bilgiler kopyalandı", Toast.LENGTH_SHORT).show()
+                  }
               }
 
               private fun formatBytes(bytes: Long): String {
+                  if (bytes <= 0) return "0.00 GB"
                   val gb = bytes.toDouble() / (1024.0 * 1024.0 * 1024.0)
                   return String.format(Locale.US, "%.2f GB", gb)
               }
 
-              private fun buildDeviceInfo(): String {
+              private fun safeReadFile(path: String, maxLines: Int = 40): String {
+                  return try {
+                      val f = File(path)
+                      if (!f.exists() || !f.canRead()) return "Erişilemiyor / Yok"
+                      f.bufferedReader().use { reader ->
+                          reader.lineSequence().take(maxLines).joinToString("\n").trim().ifEmpty { "Boş" }
+                      }
+                  } catch (e: Exception) {
+                      "Okunamadı (${e.message})"
+                  }
+              }
+
+              private fun buildFullReport(): String {
+                  val sb = StringBuilder()
+
+                  // 1. CİHAZ VE SİSTEM
+                  sb.append("=== 1. CİHAZ VE SİSTEM ===\n")
+                  sb.append("Marka: ${Build.BRAND}\n")
+                  sb.append("Üretici: ${Build.MANUFACTURER}\n")
+                  sb.append("Model: ${Build.MODEL}\n")
+                  sb.append("Cihaz Kodu: ${Build.DEVICE}\n")
+                  sb.append("Ürün: ${Build.PRODUCT}\n")
+                  sb.append("Donanım (Hardware): ${Build.HARDWARE}\n")
+                  sb.append("Anakart (Board): ${Build.BOARD}\n")
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      sb.append("SoC Üretici: ${Build.SOC_MANUFACTURER}\n")
+                      sb.append("SoC Model: ${Build.SOC_MODEL}\n")
+                  }
+                  sb.append("Android Sürümü: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
+                  sb.append("Güvenlik Yaması: ${Build.VERSION.SECURITY_PATCH}\n")
+                  sb.append("Build ID: ${Build.DISPLAY}\n")
+                  sb.append("Bootloader: ${Build.BOOTLOADER}\n")
+                  sb.append("Radio / Baseband: ${Build.getRadioVersion() ?: "Bilinmiyor"}\n")
+                  sb.append("Kernel: ${safeReadFile("/proc/version", 2)}\n\n")
+
+                  // 2. GÜVENLİK VE DURUM GÖSTERGELERİ
+                  sb.append("=== 2. GÜVENLİK VE DURUM ===\n")
+                  val adbEnabled = Settings.Global.getInt(contentResolver, Settings.Global.ADB_ENABLED, 0) == 1
+                  val devEnabled = Settings.Global.getInt(contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) == 1
+                  val testKeys = Build.TAGS?.contains("test-keys") == true
+                  val suPaths = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/vendor/bin/su")
+                  val suFound = suPaths.any { File(it).exists() }
+                  sb.append("ADB Açık mı: ${if (adbEnabled) "Evet" else "Hayır"}\n")
+                  sb.append("Geliştirici Seçenekleri: ${if (devEnabled) "Açık" else "Kapalı"}\n")
+                  sb.append("Test-Keys: ${if (testKeys) "Evet" else "Hayır"}\n")
+                  sb.append("SU Binary Tespiti: ${if (suFound) "Var" else "Yok"}\n")
+                  sb.append("Not: Fiziksel anakart dirençleri yazılımla doğrudan algılanamaz.\n\n")
+
+                  // 3. İŞLEMCİ, RAM VE DEPOLAMA
+                  sb.append("=== 3. İŞLEMCİ, RAM VE DEPOLAMA ===\n")
+                  sb.append("ABI Listesi: ${Build.SUPPORTED_ABIS.joinToString(", ")}\n")
+                  sb.append("CPU Çekirdek Sayısı: ${Runtime.getRuntime().availableProcessors()}\n")
+
                   val actManager = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
                   val memInfo = ActivityManager.MemoryInfo()
                   actManager.getMemoryInfo(memInfo)
+                  val usedMem = memInfo.totalMem - memInfo.availMem
+                  sb.append("RAM Toplam: ${formatBytes(memInfo.totalMem)}\n")
+                  sb.append("RAM Kullanılan: ${formatBytes(usedMem)}\n")
+                  sb.append("RAM Boş: ${formatBytes(memInfo.availMem)}\n")
+                  sb.append("RAM Düşük Bellek Eşiği: ${formatBytes(memInfo.threshold)}\n")
 
-                  val statFs = StatFs(Environment.getDataDirectory().path)
-                  val totalStorage = statFs.blockCountLong * statFs.blockSizeLong
-                  val availStorage = statFs.availableBlocksLong * statFs.blockSizeLong
+                  val statData = StatFs(Environment.getDataDirectory().path)
+                  val totalData = statData.blockCountLong * statData.blockSizeLong
+                  val availData = statData.availableBlocksLong * statData.blockSizeLong
+                  val usedData = totalData - availData
+                  sb.append("Dahili Depolama Toplam: ${formatBytes(totalData)}\n")
+                  sb.append("Dahili Depolama Kullanılan: ${formatBytes(usedData)}\n")
+                  sb.append("Dahili Depolama Boş: ${formatBytes(availData)}\n\n")
 
-                  val metrics = resources.displayMetrics
-                  val abis = Build.SUPPORTED_ABIS.joinToString(", ")
-
+                  // 4. BATARYA VE TERMAL
+                  sb.append("=== 4. BATARYA VE TERMAL ===\n")
                   val batteryIntent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
                   val level = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
                   val scale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
-                  val batteryPct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+                  val pct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+                  val tempRaw = batteryIntent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+                  val voltRaw = batteryIntent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1) ?: -1
+                  val statusCode = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+                  val healthCode = batteryIntent?.getIntExtra(BatteryManager.EXTRA_HEALTH, -1) ?: -1
+                  val pluggedCode = batteryIntent?.getIntExtra(BatteryManager.EXTRA_PLUGGED, -1) ?: -1
+                  val tech = batteryIntent?.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY) ?: "Bilinmiyor"
 
-                  return """
-                      Marka: ${Build.BRAND}
-                      Üretici: ${Build.MANUFACTURER}
-                      Model: ${Build.MODEL}
-                      Cihaz: ${Build.DEVICE}
-                      Android Sürümü: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})
-                      İşlemci / ABI: $abis
-                      Ekran: ${metrics.widthPixels} x ${metrics.heightPixels} (${metrics.densityDpi} dpi)
-                      RAM: ${formatBytes(memInfo.availMem)} boş / ${formatBytes(memInfo.totalMem)} toplam
-                      Depolama: ${formatBytes(availStorage)} boş / ${formatBytes(totalStorage)} toplam
-                      Batarya: ${if (batteryPct >= 0) "$batteryPct%" else "Bilinmiyor"}
-                  """.trimIndent()
+                  val statusText = when (statusCode) {
+                      BatteryManager.BATTERY_STATUS_CHARGING -> "Şarj Oluyor"
+                      BatteryManager.BATTERY_STATUS_DISCHARGING -> "Şarj Olmuyor"
+                      BatteryManager.BATTERY_STATUS_FULL -> "Tam Dolu"
+                      BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Şarj Etmiyor"
+                      else -> "Bilinmiyor"
+                  }
+                  val healthText = when (healthCode) {
+                      BatteryManager.BATTERY_HEALTH_GOOD -> "İyi"
+                      BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Aşırı Isınma"
+                      BatteryManager.BATTERY_HEALTH_DEAD -> "Bozuk/Ölü"
+                      BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Yüksek Voltaj"
+                      BatteryManager.BATTERY_HEALTH_COLD -> "Soğuk"
+                      else -> "Bilinmiyor"
+                  }
+                  val pluggedText = when (pluggedCode) {
+                      BatteryManager.BATTERY_PLUGGED_AC -> "Adaptör (AC)"
+                      BatteryManager.BATTERY_PLUGGED_USB -> "USB"
+                      BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Kablosuz"
+                      0 -> "Bağlı Değil"
+                      else -> "Bilinmiyor"
+                  }
+
+                  sb.append("Pil Seviyesi: ${if (pct >= 0) "$pct%" else "Bilinmiyor"}\n")
+                  sb.append("Pil Durumu: $statusText\n")
+                  sb.append("Şarj Kaynağı: $pluggedText\n")
+                  sb.append("Pil Sağlığı: $healthText\n")
+                  sb.append("Pil Sıcaklığı: ${if (tempRaw != Int.MIN_VALUE) "${tempRaw / 10.0} °C" else "Bilinmiyor"}\n")
+                  sb.append("Pil Voltajı: ${if (voltRaw > 0) "$voltRaw mV" else "Bilinmiyor"}\n")
+                  sb.append("Pil Teknolojisi: $tech\n")
+
+                  val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+                  val currentNow = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+                  if (currentNow != Int.MIN_VALUE) {
+                      sb.append("Anlık Akım: ${currentNow / 1000.0} mA\n")
+                  }
+
+                  val thermalDir = File("/sys/class/thermal")
+                  val zones = thermalDir.listFiles { f -> f.name.startsWith("thermal_zone") }?.sortedBy { it.name } ?: emptyList()
+                  if (zones.isNotEmpty()) {
+                      sb.append("Termal Bölgeler:\n")
+                      zones.take(15).forEach { z ->
+                          val zType = safeReadFile(File(z, "type").absolutePath, 1)
+                          val zTempRaw = safeReadFile(File(z, "temp").absolutePath, 1).toDoubleOrNull()
+                          val zTempC = if (zTempRaw != null) {
+                              if (zTempRaw > 1000) String.format(Locale.US, "%.1f °C", zTempRaw / 1000.0)
+                              else String.format(Locale.US, "%.1f °C", zTempRaw)
+                          } else "N/A"
+                          sb.append("  • ${z.name} ($zType): $zTempC\n")
+                      }
+                  }
+                  sb.append("\n")
+
+                  // 5. EKRAN, AĞ VE BAĞLANTI
+                  sb.append("=== 5. EKRAN, AĞ VE BAĞLANTI ===\n")
+                  val metrics = resources.displayMetrics
+                  sb.append("Çözünürlük: ${metrics.widthPixels} x ${metrics.heightPixels} px\n")
+                  sb.append("Yoğunluk: ${metrics.densityDpi} dpi (x${metrics.density})\n")
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                      val hz = display?.refreshRate
+                      if (hz != null) sb.append("Yenileme Hızı: ${String.format(Locale.US, "%.1f", hz)} Hz\n")
+                  }
+
+                  val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+                  val activeNet = cm.activeNetwork
+                  val caps = activeNet?.let { cm.getNetworkCapabilities(it) }
+                  val hasWifi = caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true
+                  val hasCell = caps?.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) == true
+                  val hasInternet = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+                  sb.append("Wi-Fi Aktif: ${if (hasWifi) "Evet" else "Hayır"}\n")
+                  sb.append("Mobil Veri Aktif: ${if (hasCell) "Evet" else "Hayır"}\n")
+                  sb.append("İnternet Erişimi: ${if (hasInternet) "Var" else "Yok"}\n")
+
+                  val tm = getSystemService(Context.TELEPHONY_SERVICE) as TelephonyManager
+                  sb.append("Operatör Adı: ${tm.networkOperatorName?.ifBlank { "Bilinmiyor" } ?: "Bilinmiyor"}\n")
+                  sb.append("SIM Durumu: ${tm.simState}\n")
+
+                  val lm = getSystemService(Context.LOCATION_SERVICE) as LocationManager
+                  val gpsOn = lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                  val netLocOn = lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER)
+                  sb.append("Konum (GPS / Ağ): ${if (gpsOn) "Açık" else "Kapalı"} / ${if (netLocOn) "Açık" else "Kapalı"}\n")
+
+                  val btManager = getSystemService(Context.BLUETOOTH_SERVICE) as BluetoothManager
+                  sb.append("Bluetooth Destekli: ${if (btManager.adapter != null) "Evet" else "Hayır"}\n")
+
+                  val nfcManager = getSystemService(Context.NFC_SERVICE) as NfcManager
+                  sb.append("NFC Destekli: ${if (nfcManager.defaultAdapter != null) "Evet" else "Hayır"}\n\n")
+
+                  // 6. SENSÖRLER
+                  sb.append("=== 6. SENSÖRLER ===\n")
+                  val sm = getSystemService(Context.SENSOR_SERVICE) as SensorManager
+                  val sensors = sm.getSensorList(Sensor.TYPE_ALL)
+                  sb.append("Toplam Sensör Sayısı: ${sensors.size}\n")
+                  sensors.forEach { s ->
+                      sb.append("  • ${s.name} (${s.vendor})\n")
+                  }
+
+                  return sb.toString().trim()
               }
           }
           EOF
