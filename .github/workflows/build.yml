@@ -26,6 +26,13 @@ jobs:
 
       - name: Install SDK
         run: |
+          SDK_DIR="/usr/local/lib/android/sdk"
+          SDKMANAGER=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager bulunamadı"
+            exit 1
+          fi
+          export PATH="$(dirname "$SDKMANAGER"):$PATH"
           yes | sdkmanager --licenses || true
           sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
