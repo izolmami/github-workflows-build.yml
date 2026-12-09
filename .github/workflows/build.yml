@@ -81,8 +81,8 @@ jobs:
                   applicationId "com.fidanoglu.deviceinfo"
                   minSdk 24
                   targetSdk 35
-                  versionCode 4
-                  versionName "4.0"
+                  versionCode 5
+                  versionName "5.0"
               }
 
               buildTypes {
@@ -327,7 +327,13 @@ jobs:
                       sb.append("  • Kalan Kapasite Sayacı: ${chargeCounterUah / 1000} mAh\n")
                   }
                   sb.append("  • Pil Teknolojisi: $tech\n")
-                  sb.append("  • Not: Standart Android API pilin kalan mAh/yüzde ömrünü tam fabrikasyon kapasite yüzdesi olarak her cihazda vermez.\n")
+                  sb.append("  • Not: Standart Android API pilin kalan mAh/yüzde ömrünü tam fabrikasyon kapasite yüzdesi olarak her cihazda vermez.\n\n")
+
+                  // 6. İLETİŞİM
+                  sb.append("6. İLETİŞİM\n")
+                  sb.append("  • Telefon: 05412592979\n")
+                  sb.append("  • Facebook: Muhammet izoll\n")
+                  sb.append("  • Telegram: Muhammetizoll\n")
 
                   return sb.toString().trim()
               }
