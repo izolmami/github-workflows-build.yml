@@ -3,7 +3,7 @@ name: Fidanoğlu APK Build
 on:
   workflow_dispatch:
   push:
-    branches: [ ana]
+    branches: [ main]
 
 jobs:
   build:
