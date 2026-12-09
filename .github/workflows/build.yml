@@ -3,7 +3,8 @@ name: Fidanoglu Device Info APK Build
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
 
 jobs:
   build:
@@ -16,19 +17,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-     - name: Install Android SDK
-        run: |
-          SDK_DIR="/usr/local/lib/android/sdk"
-          SDKMANAGER=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager bulunamadı"
-            exit 1
-          fi
-          export PATH="$(dirname "$SDKMANAGER"):$PATH"
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          java-version: "17"
 
       - name: Generate Android Project
         run: |
@@ -229,6 +218,18 @@ jobs:
               }
           }
           EOF
+
+      - name: Install Android SDK
+        run: |
+          SDK_DIR="/usr/local/lib/android/sdk"
+          SDKMANAGER=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager bulunamadı"
+            exit 1
+          fi
+          export PATH="$(dirname "$SDKMANAGER"):$PATH"
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
