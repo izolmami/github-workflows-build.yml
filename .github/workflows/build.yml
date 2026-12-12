@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - ana
 
 jobs:
   build:
@@ -14,7 +15,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
@@ -263,11 +264,503 @@ jobs:
                       android:layout_height="wrap_content"
                       android:orientation="vertical">
 
-                      <!-- ANA MENÜ -->
                       <LinearLayout
                           android:id="@+id/layoutHome"
                           android:layout_width="match_parent"
                           android:layout_height="wrap_content"
                           android:orientation="vertical">
 
-                          <com.google.android
+                          <com.google.android.material.card.MaterialCardView
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginBottom="12dp"
+                              app:cardBackgroundColor="#FFFFFF"
+                              app:cardCornerRadius="16dp"
+                              app:cardElevation="2dp">
+
+                              <LinearLayout
+                                  android:layout_width="match_parent"
+                                  android:layout_height="wrap_content"
+                                  android:orientation="vertical"
+                                  android:padding="16dp">
+
+                                  <TextView
+                                      android:id="@+id/tvUpdateStatusTitle"
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:text="Güncelleme Durumu"
+                                      android:textColor="#1A1D24"
+                                      android:textSize="17sp"
+                                      android:textStyle="bold" />
+
+                                  <TextView
+                                      android:id="@+id/tvUpdateStatusDesc"
+                                      android:layout_width="match_parent"
+                                      android:layout_height="wrap_content"
+                                      android:layout_marginTop="6dp"
+                                      android:lineSpacingExtra="4dp"
+                                      android:textColor="#5C6270"
+                                      android:textSize="14sp" />
+
+                                  <Button
+                                      android:id="@+id/btnRefresh"
+                                      android:layout_width="match_parent"
+                                      android:layout_height="46dp"
+                                      android:layout_marginTop="12dp"
+                                      android:backgroundTint="#2563EB"
+                                      android:text="Güncelleme Durumunu Yenile"
+                                      android:textColor="#FFFFFF" />
+                              </LinearLayout>
+                          </com.google.android.material.card.MaterialCardView>
+
+                          <com.google.android.material.card.MaterialCardView
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginBottom="12dp"
+                              app:cardBackgroundColor="#FFFFFF"
+                              app:cardCornerRadius="16dp"
+                              app:cardElevation="2dp">
+
+                              <LinearLayout
+                                  android:layout_width="match_parent"
+                                  android:layout_height="wrap_content"
+                                  android:orientation="vertical"
+                                  android:padding="16dp">
+
+                                  <TextView
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:text="Donanım ve Pil Özeti"
+                                      android:textColor="#1A1D24"
+                                      android:textSize="17sp"
+                                      android:textStyle="bold" />
+
+                                  <TextView
+                                      android:id="@+id/tvHomeSummary"
+                                      android:layout_width="match_parent"
+                                      android:layout_height="wrap_content"
+                                      android:layout_marginTop="8dp"
+                                      android:lineSpacingExtra="5dp"
+                                      android:textColor="#2E3440"
+                                      android:textSize="14sp"
+                                      android:textIsSelectable="true" />
+                              </LinearLayout>
+                          </com.google.android.material.card.MaterialCardView>
+                      </LinearLayout>
+
+                      <LinearLayout
+                          android:id="@+id/layoutDetails"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:orientation="vertical"
+                          android:visibility="gone">
+
+                          <com.google.android.material.card.MaterialCardView
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              android:layout_marginBottom="12dp"
+                              app:cardBackgroundColor="#FFFFFF"
+                              app:cardCornerRadius="16dp"
+                              app:cardElevation="2dp">
+
+                              <LinearLayout
+                                  android:layout_width="match_parent"
+                                  android:layout_height="wrap_content"
+                                  android:orientation="vertical"
+                                  android:padding="16dp">
+
+                                  <TextView
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:text="Cihaz, Güncelleme ve Donanım Detayları"
+                                      android:textColor="#1A1D24"
+                                      android:textSize="17sp"
+                                      android:textStyle="bold" />
+
+                                  <TextView
+                                      android:id="@+id/tvDetailsText"
+                                      android:layout_width="match_parent"
+                                      android:layout_height="wrap_content"
+                                      android:layout_marginTop="8dp"
+                                      android:lineSpacingExtra="5dp"
+                                      android:textColor="#2E3440"
+                                      android:textSize="14sp"
+                                      android:textIsSelectable="true" />
+                              </LinearLayout>
+                          </com.google.android.material.card.MaterialCardView>
+                      </LinearLayout>
+
+                      <LinearLayout
+                          android:id="@+id/layoutContact"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:orientation="vertical"
+                          android:visibility="gone">
+
+                          <com.google.android.material.card.MaterialCardView
+                              android:layout_width="match_parent"
+                              android:layout_height="wrap_content"
+                              app:cardBackgroundColor="#FFFFFF"
+                              app:cardCornerRadius="16dp"
+                              app:cardElevation="2dp">
+
+                              <LinearLayout
+                                  android:layout_width="match_parent"
+                                  android:layout_height="wrap_content"
+                                  android:orientation="vertical"
+                                  android:padding="16dp">
+
+                                  <TextView
+                                      android:layout_width="wrap_content"
+                                      android:layout_height="wrap_content"
+                                      android:text="İletişim"
+                                      android:textColor="#1A1D24"
+                                      android:textSize="18sp"
+                                      android:textStyle="bold" />
+
+                                  <TextView
+                                      android:id="@+id/tvContactText"
+                                      android:layout_width="match_parent"
+                                      android:layout_height="wrap_content"
+                                      android:layout_marginTop="10dp"
+                                      android:lineSpacingExtra="6dp"
+                                      android:textColor="#2E3440"
+                                      android:textSize="15sp"
+                                      android:textIsSelectable="true" />
+                              </LinearLayout>
+                          </com.google.android.material.card.MaterialCardView>
+                      </LinearLayout>
+
+                  </LinearLayout>
+              </ScrollView>
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="62dp"
+                  android:background="#FFFFFF"
+                  android:elevation="8dp"
+                  android:gravity="center"
+                  android:orientation="horizontal">
+
+                  <Button
+                      android:id="@+id/tabHome"
+                      style="?android:attr/borderlessButtonStyle"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:text="Ana Menü"
+                      android:textColor="#4A46C8"
+                      android:textSize="13sp"
+                      android:textStyle="bold" />
+
+                  <Button
+                      android:id="@+id/tabDetails"
+                      style="?android:attr/borderlessButtonStyle"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:text="Detaylar"
+                      android:textColor="#6B7280"
+                      android:textSize="13sp" />
+
+                  <Button
+                      android:id="@+id/tabContact"
+                      style="?android:attr/borderlessButtonStyle"
+                      android:layout_width="0dp"
+                      android:layout_height="match_parent"
+                      android:layout_weight="1"
+                      android:text="İletişim"
+                      android:textColor="#6B7280"
+                      android:textSize="13sp" />
+              </LinearLayout>
+
+          </LinearLayout>
+          EOF
+
+          cat <<'EOF' > app/src/main/java/com/fidanoglu/deviceinfo/MainActivity.kt
+          package com.fidanoglu.deviceinfo
+
+          import android.content.ClipData
+          import android.content.ClipboardManager
+          import android.content.Context
+          import android.content.Intent
+          import android.content.IntentFilter
+          import android.graphics.Color
+          import android.os.BatteryManager
+          import android.os.Build
+          import android.os.Bundle
+          import android.view.View
+          import android.widget.Button
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.appcompat.app.AppCompatActivity
+          import java.util.Locale
+
+          class MainActivity : AppCompatActivity() {
+
+              private lateinit var tvDeviceHeader: TextView
+              private lateinit var tvRegionTag: TextView
+              private lateinit var tvUpdateStatusTitle: TextView
+              private lateinit var tvUpdateStatusDesc: TextView
+              private lateinit var tvHomeSummary: TextView
+              private lateinit var tvDetailsText: TextView
+              private lateinit var tvContactText: TextView
+              private lateinit var layoutHome: View
+              private lateinit var layoutDetails: View
+              private lateinit var layoutContact: View
+              private lateinit var tabHome: Button
+              private lateinit var tabDetails: Button
+              private lateinit var tabContact: Button
+
+              private var fullShareText: String = ""
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  setContentView(R.layout.activity_main)
+
+                  tvDeviceHeader = findViewById(R.id.tvDeviceHeader)
+                  tvRegionTag = findViewById(R.id.tvRegionTag)
+                  tvUpdateStatusTitle = findViewById(R.id.tvUpdateStatusTitle)
+                  tvUpdateStatusDesc = findViewById(R.id.tvUpdateStatusDesc)
+                  tvHomeSummary = findViewById(R.id.tvHomeSummary)
+                  tvDetailsText = findViewById(R.id.tvDetailsText)
+                  tvContactText = findViewById(R.id.tvContactText)
+                  layoutHome = findViewById(R.id.layoutHome)
+                  layoutDetails = findViewById(R.id.layoutDetails)
+                  layoutContact = findViewById(R.id.layoutContact)
+                  tabHome = findViewById(R.id.tabHome)
+                  tabDetails = findViewById(R.id.tabDetails)
+                  tabContact = findViewById(R.id.tabContact)
+
+                  val btnCopyAll = findViewById<Button>(R.id.btnCopyAll)
+                  val btnRefresh = findViewById<Button>(R.id.btnRefresh)
+
+                  populateAllData()
+
+                  btnRefresh.setOnClickListener {
+                      populateAllData()
+                      Toast.makeText(this, "Güncelleme ve cihaz bilgileri yenilendi", Toast.LENGTH_SHORT).show()
+                  }
+
+                  btnCopyAll.setOnClickListener {
+                      val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                      cm.setPrimaryClip(ClipData.newPlainText("Fidanoğlu Device Info", fullShareText))
+                      Toast.makeText(this, "Tüm bilgiler kopyalandı", Toast.LENGTH_SHORT).show()
+                  }
+
+                  tabHome.setOnClickListener { switchTab(0) }
+                  tabDetails.setOnClickListener { switchTab(1) }
+                  tabContact.setOnClickListener { switchTab(2) }
+              }
+
+              private fun switchTab(index: Int) {
+                  layoutHome.visibility = if (index == 0) View.VISIBLE else View.GONE
+                  layoutDetails.visibility = if (index == 1) View.VISIBLE else View.GONE
+                  layoutContact.visibility = if (index == 2) View.VISIBLE else View.GONE
+
+                  tabHome.setTextColor(if (index == 0) Color.parseColor("#4A46C8") else Color.parseColor("#6B7280"))
+                  tabDetails.setTextColor(if (index == 1) Color.parseColor("#4A46C8") else Color.parseColor("#6B7280"))
+                  tabContact.setTextColor(if (index == 2) Color.parseColor("#4A46C8") else Color.parseColor("#6B7280"))
+              }
+
+              private fun prop(vararg keys: String): String {
+                  for (key in keys) {
+                      try {
+                          val p = Runtime.getRuntime().exec(arrayOf("getprop", key))
+                          val out = p.inputStream.bufferedReader().use { it.readLine()?.trim() }.orEmpty()
+                          if (out.isNotEmpty()) return out
+                      } catch (_: Exception) {
+                      }
+                  }
+                  return "Bulunamadı / Erişim yok"
+              }
+
+              private fun detectRegionInfo(): Pair<String, String> {
+                  val displayStr = Build.DISPLAY.uppercase(Locale.ROOT)
+                  val regionProp = prop(
+                      "ro.product.locale.region",
+                      "ro.miui.region",
+                      "ro.boot.hwc",
+                      "ro.csc.countryiso_code"
+                  ).uppercase(Locale.ROOT)
+
+                  val isCn = displayStr.contains("CN") || regionProp == "CN"
+                  val isGlobal = displayStr.contains("MIXM") ||
+                      displayStr.contains("GLOBAL") ||
+                      displayStr.contains("EEA") ||
+                      displayStr.contains("EUX") ||
+                      regionProp in listOf("GL", "GLOBAL", "EU", "EEA", "TR", "US")
+
+                  val badge = when {
+                      isCn && !isGlobal -> "ÇİN (CN)"
+                      isGlobal && !isCn -> "GLOBAL"
+                      else -> "BÖLGE KONTROL"
+                  }
+
+                  val desc = when {
+                      isCn && !isGlobal -> "Çin (CN) sürüm ibaresi tespit edildi ($regionProp)."
+                      isGlobal && !isCn -> "Global / bölgesel sürüm ibaresi tespit edildi ($regionProp)."
+                      else -> "Bölge kodu: $regionProp • Build: ${Build.DISPLAY}"
+                  }
+
+                  return Pair(badge, desc)
+              }
+
+              private fun evaluateUpdateLikelihood(regionBadge: String): Pair<String, String> {
+                  val displayUpper = Build.DISPLAY.uppercase(Locale.ROOT)
+                  val buildType = Build.TYPE.lowercase(Locale.ROOT)
+                  val isTestOrBeta = displayUpper.contains("BETA") ||
+                      displayUpper.contains("DEV") ||
+                      displayUpper.contains("ALPHA") ||
+                      buildType != "user"
+
+                  val otaUrl = prop("ro.miui.ota_url", "ro.url.ota", "ro.sys.fw.ota_url")
+                  val hasOtaProp = !otaUrl.startsWith("Bulunamadı")
+
+                  val statusText = when {
+                      isTestOrBeta -> "Güncelleme Alabilir (Test / Beta Dalı)"
+                      regionBadge == "GLOBAL" -> "Güncelleme Alabilir (Global Paket Yapısı)"
+                      regionBadge == "ÇİN (CN)" -> "Güncelleme Alabilir (Çin Paket Yapısı - Bölge Kısıtı Olabilir)"
+                      else -> "Güncelleme Durumu Sürüm Yapısına Bağlı"
+                  }
+
+                  val detailText = buildString {
+                      append("Mevcut Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
+                      append("Güvenlik Yaması: ${Build.VERSION.SECURITY_PATCH}\n")
+                      append("Build Tipi: ${Build.TYPE} • Dal: ${if (isTestOrBeta) "Beta/Test" else "Resmi/Genel"}\n")
+                      append("OTA Özelliği: ${if (hasOtaProp) "Tanımlı" else "Sistem Ayarlarından Kontrol Edilmeli"}\n")
+                      append("Not: Kesin OTA/sunucu onayı üretici sunucusu ve cihaz modelinin destek ömrüne bağlıdır.")
+                  }
+
+                  return Pair(statusText, detailText)
+              }
+
+              private fun populateAllData() {
+                  val marketName = prop(
+                      "ro.product.marketname",
+                      "ro.vendor.oplus.market.name",
+                      "ro.config.marketing_name"
+                  )
+                  val titleModel = if (!marketName.startsWith("Bulunamadı")) marketName else Build.MODEL
+                  tvDeviceHeader.text = "$titleModel • ${Build.DEVICE}"
+
+                  val (regionBadge, regionDesc) = detectRegionInfo()
+                  tvRegionTag.text = regionBadge
+
+                  val (updateShort, updateDetail) = evaluateUpdateLikelihood(regionBadge)
+                  tvUpdateStatusTitle.text = "Güncelleme: $updateShort"
+                  tvUpdateStatusDesc.text = updateDetail
+
+                  val hwProp = prop("ro.boot.hwversion", "ro.hardware.version", "ro.boot.hardware.revision")
+                  val socInfo = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                      "${Build.SOC_MANUFACTURER} / ${Build.SOC_MODEL}"
+                  } else {
+                      Build.HARDWARE
+                  }
+                  val factoryProp = prop("ro.boot.factory_location", "ro.ril.oem.sno", "ro.product.cert.device", "ro.boot.region")
+
+                  val intent = registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+                  val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+                  val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, 100) ?: 100
+                  val pct = if (level >= 0 && scale > 0) (level * 100) / scale else -1
+                  val temp = intent?.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, Int.MIN_VALUE) ?: Int.MIN_VALUE
+                  val volt = intent?.getIntExtra(BatteryManager.EXTRA_VOLTAGE, -1) ?: -1
+                  val healthCode = intent?.getIntExtra(BatteryManager.EXTRA_HEALTH, -1) ?: -1
+                  val tech = intent?.getStringExtra(BatteryManager.EXTRA_TECHNOLOGY) ?: "Bilinmiyor"
+
+                  val healthText = when (healthCode) {
+                      BatteryManager.BATTERY_HEALTH_GOOD -> "İyi (Good)"
+                      BatteryManager.BATTERY_HEALTH_OVERHEAT -> "Aşırı Isınma"
+                      BatteryManager.BATTERY_HEALTH_DEAD -> "Bozuk / Ömrü Bitmiş"
+                      BatteryManager.BATTERY_HEALTH_OVER_VOLTAGE -> "Yüksek Voltaj"
+                      BatteryManager.BATTERY_HEALTH_COLD -> "Soğuk"
+                      else -> "Bilinmiyor"
+                  }
+
+                  val bm = getSystemService(Context.BATTERY_SERVICE) as BatteryManager
+                  val currentUa = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CURRENT_NOW)
+                  val chargeCounterUah = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CHARGE_COUNTER)
+
+                  val summary = buildString {
+                      append("• Marka / Model: ${Build.BRAND} / ${Build.MODEL}\n")
+                      append("• Hardware Versiyon: $hwProp (${Build.HARDWARE})\n")
+                      append("• Pil Durumu: ${if (pct >= 0) "$pct%" else "Bilinmiyor"} • $healthText\n")
+                      append("• Pil Sıcaklık / Voltaj: ${if (temp != Int.MIN_VALUE) "${temp / 10.0} °C" else "N/A"} / ${if (volt > 0) "$volt mV" else "N/A"}")
+                  }
+                  tvHomeSummary.text = summary
+
+                  val details = buildString {
+                      append("0. GÜNCELLEME DEĞERLENDİRMESİ\n")
+                      append("  • Durum: $updateShort\n")
+                      append(updateDetail.lines().joinToString("\n") { "  • $it" } + "\n\n")
+
+                      append("1. MARKA / MODEL / İSİM BİLGİSİ\n")
+                      append("  • Marka: ${Build.BRAND}\n")
+                      append("  • Üretici: ${Build.MANUFACTURER}\n")
+                      append("  • Model: ${Build.MODEL}\n")
+                      append("  • Cihaz / Ürün: ${Build.DEVICE} / ${Build.PRODUCT}\n")
+                      append("  • Pazarlama Adı: $marketName\n")
+                      append("  • Build: ${Build.DISPLAY}\n\n")
+
+                      append("2. ÇİN Mİ GLOBAL Mİ\n")
+                      append("  • Durum: $regionBadge\n")
+                      append("  • Açıklama: $regionDesc\n\n")
+
+                      append("3. CİHAZ ÜRETİM YERİ\n")
+                      append("  • Fabrika / Üretim Prop: $factoryProp\n")
+                      append("  • Not: Üretim yeri her modelde yazılım prop'unda açık görünmez; kasa/kutu bilgisiyle teyit edilmelidir.\n\n")
+
+                      append("4. HARDWARE VERSİYON\n")
+                      append("  • Donanım (Build.HARDWARE): ${Build.HARDWARE}\n")
+                      append("  • Anakart (Build.BOARD): ${Build.BOARD}\n")
+                      append("  • HW Version Prop: $hwProp\n")
+                      append("  • SoC: $socInfo\n\n")
+
+                      append("5. PİL ÖMRÜ VE DURUMU\n")
+                      append("  • Pil Seviyesi: ${if (pct >= 0) "$pct%" else "Bilinmiyor"}\n")
+                      append("  • Sistem Sağlığı: $healthText\n")
+                      append("  • Sıcaklık: ${if (temp != Int.MIN_VALUE) "${temp / 10.0} °C" else "Bilinmiyor"}\n")
+                      append("  • Voltaj: ${if (volt > 0) "$volt mV" else "Bilinmiyor"}\n")
+                      if (currentUa != Int.MIN_VALUE) {
+                          append("  • Anlık Akım: ${String.format(Locale.US, "%.1f", currentUa / 1000.0)} mA\n")
+                      }
+                      if (chargeCounterUah != Int.MIN_VALUE && chargeCounterUah > 0) {
+                          append("  • Kalan Kapasite Sayacı: ${chargeCounterUah / 1000} mAh\n")
+                      }
+                      append("  • Pil Teknolojisi: $tech\n")
+                      append("  • Not: Fiziksel anakart dirençleri yazılımla doğrudan algılanamaz.")
+                  }
+                  tvDetailsText.text = details
+
+                  val contact = buildString {
+                      append("Telefon: 05412592979\n\n")
+                      append("Facebook: Muhammet izoll\n\n")
+                      append("Telegram: Muhammetizoll")
+                  }
+                  tvContactText.text = contact
+
+                  fullShareText = "$details\n\n6. İLETİŞİM\n  • Telefon: 05412592979\n  • Facebook: Muhammet izoll\n  • Telegram: Muhammetizoll"
+              }
+          }
+          EOF
+
+      - name: Install Android SDK
+        run: |
+          SDK_DIR="/usr/local/lib/android/sdk"
+          SDKMANAGER=$(find "$SDK_DIR" -name "sdkmanager" -type f 2>/dev/null | head -n 1)
+          if [ -z "$SDKMANAGER" ]; then
+            echo "sdkmanager bulunamadı"
+            exit 1
+          fi
+          export PATH="$(dirname "$SDKMANAGER"):$PATH"
+          yes | sdkmanager --licenses || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Fidanoglu-Device-Info-APK
+          path: app/build/outputs/apk/debug/*.apk
